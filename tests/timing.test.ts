@@ -1,0 +1,95 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_PAUSES, tokenDurationMs, wordDurationMs } from '../src/core/timing.ts';
+import type { Token } from '../src/core/tokenizer.ts';
+
+/** Crea un token; por defecto no cierra frase ni párrafo. */
+const token = (text: string, flags: Partial<Omit<Token, 'text'>> = {}): Token => ({
+  text,
+  sentenceEnd: false,
+  paragraphEnd: false,
+  ...flags,
+});
+
+/** Duración a 300 WPM (200 ms de base) con las pausas por defecto. */
+const ms = (t: Token): number => tokenDurationMs(t, 300);
+
+describe('wordDurationMs', () => {
+  it('reparte un minuto entre las palabras', () => {
+    expect(wordDurationMs(300)).toBe(200);
+    expect(wordDurationMs(60)).toBe(1000);
+    expect(wordDurationMs(1000)).toBe(60);
+  });
+
+  it('rechaza velocidades no positivas o no finitas', () => {
+    expect(() => wordDurationMs(0)).toThrow(RangeError);
+    expect(() => wordDurationMs(-100)).toThrow(RangeError);
+    expect(() => wordDurationMs(Number.NaN)).toThrow(RangeError);
+    expect(() => wordDurationMs(Number.POSITIVE_INFINITY)).toThrow(RangeError);
+  });
+});
+
+describe('tokenDurationMs', () => {
+  it('una palabra normal dura la base', () => {
+    expect(ms(token('hola'))).toBe(200);
+  });
+
+  it('coma, punto y coma, dos puntos o guion: +50 %', () => {
+    expect(ms(token('hola,'))).toBe(300);
+    expect(ms(token('esto;'))).toBe(300);
+    expect(ms(token('dijo:'))).toBe(300);
+    expect(ms(token('esto —'))).toBe(300);
+  });
+
+  it('fin de frase: el doble', () => {
+    expect(ms(token('fin.', { sentenceEnd: true }))).toBe(400);
+  });
+
+  it('fin de párrafo: el triple', () => {
+    expect(ms(token('fin', { paragraphEnd: true }))).toBe(600);
+  });
+
+  it('de las pausas por puntuación solo se aplica la mayor', () => {
+    expect(ms(token('fin.', { sentenceEnd: true, paragraphEnd: true }))).toBe(600);
+  });
+
+  it('las comillas o paréntesis de cierre no ocultan la puntuación', () => {
+    expect(ms(token('vale,»'))).toBe(300);
+    expect(ms(token('(esto),'))).toBe(300);
+  });
+
+  it('los guiones dentro de una palabra no cuentan como pausa', () => {
+    expect(ms(token('bien-estar'))).toBeCloseTo(220);
+  });
+
+  describe('palabras largas', () => {
+    it('hasta 8 letras no hay extra', () => {
+      expect(ms(token('distanci'))).toBe(200); // 8 letras
+    });
+
+    it('+10 % por cada letra a partir de la 9.ª', () => {
+      expect(ms(token('distancia'))).toBeCloseTo(220); // 9 letras
+      expect(ms(token('pensamiento'))).toBeCloseTo(260); // 11 letras
+    });
+
+    it('el extra por longitud tiene un tope del 100 %', () => {
+      expect(ms(token('anticonstitucionalmente'))).toBeCloseTo(400); // 23 letras
+    });
+
+    it('la puntuación no cuenta como letra', () => {
+      expect(ms(token('«distanci»'))).toBe(200);
+    });
+
+    it('el extra por longitud se suma al de puntuación', () => {
+      expect(ms(token('pensamiento.', { sentenceEnd: true }))).toBeCloseTo(460);
+    });
+  });
+
+  it('acepta otras pausas', () => {
+    const pauses = { ...DEFAULT_PAUSES, sentence: 3, longWordLetters: 3 };
+    expect(tokenDurationMs(token('hola.', { sentenceEnd: true }), 300, pauses)).toBeCloseTo(820);
+  });
+
+  it('escala con la velocidad', () => {
+    expect(tokenDurationMs(token('fin.', { sentenceEnd: true }), 600)).toBe(200);
+  });
+});
