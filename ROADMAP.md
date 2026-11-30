@@ -4,7 +4,7 @@ Cada punto es una tarea pequeña pensada para una rama y, si quieres, un issue d
 
 ## Fase 0: Base
 - [x] 0.1 Scaffold: Vite + TypeScript + Preact, ESLint, Vitest, `.gitignore`
-- [ ] 0.2 Despliegue automático desde `main` (GitHub Pages si hay GitHub Pro; si no, Cloudflare Pages o Netlify), para poder abrir la app en el móvil
+- [x] 0.2 Despliegue automático desde `main` en Cloudflare Pages (https://paynal-reader.pages.dev), para poder abrir la app en el móvil
 
 ## Fase 1: Lector RSVP mínimo (texto pegado)
 - [ ] 1.1 Tokenizador: texto -> lista de palabras (con tests)
