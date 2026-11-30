@@ -1,20 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createPlayer, wordDurationMs, type PlayerOptions } from '../src/core/player.ts';
-
-describe('wordDurationMs', () => {
-  it('reparte un minuto entre las palabras', () => {
-    expect(wordDurationMs(300)).toBe(200);
-    expect(wordDurationMs(60)).toBe(1000);
-    expect(wordDurationMs(1000)).toBe(60);
-  });
-
-  it('rechaza velocidades no positivas o no finitas', () => {
-    expect(() => wordDurationMs(0)).toThrow(RangeError);
-    expect(() => wordDurationMs(-100)).toThrow(RangeError);
-    expect(() => wordDurationMs(Number.NaN)).toThrow(RangeError);
-    expect(() => wordDurationMs(Number.POSITIVE_INFINITY)).toThrow(RangeError);
-  });
-});
+import { createPlayer, type PlayerOptions } from '../src/core/player.ts';
 
 describe('createPlayer', () => {
   beforeEach(() => {
@@ -25,13 +10,13 @@ describe('createPlayer', () => {
     vi.useRealTimers();
   });
 
-  /** Crea un reproductor a 300 WPM (200 ms por palabra) que registra las palabras mostradas. */
+  /** Crea un reproductor con 200 ms por palabra que registra las palabras mostradas. */
   const setup = (overrides: Partial<PlayerOptions> = {}) => {
     const shown: number[] = [];
     const onEnd = vi.fn();
     const player = createPlayer({
       length: 4,
-      wpm: 300,
+      durationMs: () => 200,
       onWord: (i) => shown.push(i),
       onEnd,
       ...overrides,
@@ -47,7 +32,7 @@ describe('createPlayer', () => {
     expect(shown).toEqual([]);
   });
 
-  it('avanza una palabra cada 60000/wpm ms', () => {
+  it('avanza una palabra cuando pasa su duración', () => {
     const { player, shown } = setup();
     player.play();
 
@@ -153,7 +138,22 @@ describe('createPlayer', () => {
     expect(onEnd).not.toHaveBeenCalled();
   });
 
-  it('falla al crearse con un WPM inválido', () => {
-    expect(() => setup({ wpm: 0 })).toThrow(RangeError);
+  it('muestra cada palabra el tiempo que le corresponde', () => {
+    const durations = [100, 500, 50, 300];
+    const { player, shown, onEnd } = setup({ durationMs: (i) => durations[i] ?? 0 });
+    player.play();
+
+    vi.advanceTimersByTime(100);
+    expect(shown).toEqual([1]);
+    vi.advanceTimersByTime(499);
+    expect(shown).toEqual([1]);
+    vi.advanceTimersByTime(1);
+    expect(shown).toEqual([1, 2]);
+    vi.advanceTimersByTime(50);
+    expect(shown).toEqual([1, 2, 3]);
+    vi.advanceTimersByTime(299);
+    expect(onEnd).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(onEnd).toHaveBeenCalledTimes(1);
   });
 });
