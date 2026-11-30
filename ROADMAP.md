@@ -3,7 +3,7 @@
 Cada punto es una tarea pequeña pensada para una rama y, si quieres, un issue de GitHub.
 
 ## Fase 0: Base
-- [ ] 0.1 Scaffold: Vite + TypeScript + Preact, ESLint, Vitest, `.gitignore`
+- [x] 0.1 Scaffold: Vite + TypeScript + Preact, ESLint, Vitest, `.gitignore`
 - [ ] 0.2 Despliegue automático desde `main` (GitHub Pages si hay GitHub Pro; si no, Cloudflare Pages o Netlify), para poder abrir la app en el móvil
 
 ## Fase 1: Lector RSVP mínimo (texto pegado)
