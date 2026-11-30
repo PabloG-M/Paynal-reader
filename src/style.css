@@ -18,7 +18,89 @@ body,
 
 .app {
   height: 100%;
+  /* dvh: en móvil no cuenta la barra del navegador */
+  height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 1rem;
+}
+
+/* --- Pantalla de pegar texto --- */
+
+.text-input {
+  width: 100%;
+  max-width: 40rem;
+  height: 100%;
+  max-height: 40rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.text-input__title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.text-input__area {
+  flex: 1;
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid #333;
+  border-radius: 0.5rem;
+  background: #1a1a1a;
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.5;
+  resize: none;
+}
+
+.text-input__area:focus {
+  outline: 2px solid #e5484d;
+  outline-offset: -1px;
+}
+
+.text-input__button {
+  padding: 0.85rem;
+  border: none;
+  border-radius: 0.5rem;
+  background: #e5484d;
+  color: #fff;
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.text-input__button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* --- Lector --- */
+
+.app--reading {
+  cursor: pointer;
+  /* Sin selección de texto ni zoom por doble toque al tocar la pantalla */
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.reader {
+  width: 100%;
+  overflow: hidden;
+  text-align: center;
+}
+
+.reader__word {
+  /* Tamaño normal, salvo que la palabra no quepa: cada carácter ocupa ~0,6em de ancho. */
+  font-size: min(clamp(2rem, 9vw, 4.5rem), calc((100vw - 2rem) / (var(--chars) * 0.6)));
+  font-weight: 500;
+  white-space: nowrap;
 }
