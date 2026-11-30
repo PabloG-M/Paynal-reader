@@ -1,0 +1,24 @@
+# Dependencias
+node_modules/
+
+# Builds y cobertura
+dist/
+dist-ssr/
+coverage/
+*.tsbuildinfo
+
+# Variables de entorno
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor y sistema operativo
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
