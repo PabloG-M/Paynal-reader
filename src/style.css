@@ -93,14 +93,49 @@ body,
 }
 
 .reader {
+  position: relative;
   width: 100%;
   overflow: hidden;
-  text-align: center;
-}
-
-.reader__word {
+  padding: 0.6em 0;
   /* Tamaño normal, salvo que la palabra no quepa: cada carácter ocupa ~0,6em de ancho. */
   font-size: min(clamp(2rem, 9vw, 4.5rem), calc((100vw - 2rem) / (var(--chars) * 0.6)));
   font-weight: 500;
-  white-space: nowrap;
+}
+
+/* Marcas fijas encima y debajo de la letra ORP: guía para el ojo */
+.reader::before,
+.reader::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 1px);
+  width: 2px;
+  height: 0.35em;
+  background: #555;
+}
+
+.reader::before {
+  top: 0;
+}
+
+.reader::after {
+  bottom: 0;
+}
+
+/* Tres columnas: las laterales miden lo mismo, así la letra ORP queda siempre en el centro */
+.reader__word {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  white-space: pre;
+}
+
+.reader__before {
+  text-align: right;
+}
+
+.reader__pivot {
+  color: #e5484d;
+}
+
+.reader__after {
+  text-align: left;
 }
