@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { createPlayer, type Player } from '../core/player.ts';
 import { tokenDurationMs } from '../core/timing.ts';
 import type { Token } from '../core/tokenizer.ts';
@@ -14,20 +14,28 @@ export interface PlayerState {
 /**
  * Conecta el reproductor de core/ con Preact. Cada vez que llega un texto nuevo
  * crea un reproductor y empieza a leer; al salir (tokens = null) lo para.
+ * Cambiar la velocidad no reinicia la lectura: la palabra siguiente ya usa la nueva.
  */
 export function usePlayer(tokens: Token[] | null, wpm: number): PlayerState {
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const playerRef = useRef<Player | null>(null);
 
+  // El reproductor consulta las duraciones a través de esta ref, así que se pueden
+  // recalcular (al cambiar la velocidad) sin tener que crear otro reproductor.
+  const durations = useMemo(
+    () => (tokens ? tokens.map((token) => tokenDurationMs(token, wpm)) : []),
+    [tokens, wpm],
+  );
+  const durationsRef = useRef(durations);
+  durationsRef.current = durations;
+
   useEffect(() => {
     if (!tokens || tokens.length === 0) return;
 
-    // Se calculan todas de una vez: así un WPM inválido falla aquí y no a mitad de la lectura.
-    const durations = tokens.map((token) => tokenDurationMs(token, wpm));
     const player = createPlayer({
       length: tokens.length,
-      durationMs: (i) => durations[i] ?? 0,
+      durationMs: (i) => durationsRef.current[i] ?? 0,
       onWord: setIndex,
       onEnd: () => setPlaying(false),
     });
@@ -41,7 +49,7 @@ export function usePlayer(tokens: Token[] | null, wpm: number): PlayerState {
       playerRef.current = null;
       setPlaying(false);
     };
-  }, [tokens, wpm]);
+  }, [tokens]);
 
   const toggle = useCallback(() => {
     const player = playerRef.current;

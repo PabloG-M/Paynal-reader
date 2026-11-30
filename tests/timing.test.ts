@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PAUSES, tokenDurationMs, wordDurationMs } from '../src/core/timing.ts';
+import {
+  clampWpm,
+  DEFAULT_PAUSES,
+  DEFAULT_WPM,
+  MAX_WPM,
+  MIN_WPM,
+  tokenDurationMs,
+  wordDurationMs,
+} from '../src/core/timing.ts';
 import type { Token } from '../src/core/tokenizer.ts';
 
 /** Crea un token; por defecto no cierra frase ni párrafo. */
@@ -25,6 +33,38 @@ describe('wordDurationMs', () => {
     expect(() => wordDurationMs(-100)).toThrow(RangeError);
     expect(() => wordDurationMs(Number.NaN)).toThrow(RangeError);
     expect(() => wordDurationMs(Number.POSITIVE_INFINITY)).toThrow(RangeError);
+  });
+});
+
+describe('clampWpm', () => {
+  it('deja igual una velocidad válida', () => {
+    expect(clampWpm(300)).toBe(300);
+    expect(clampWpm(MIN_WPM)).toBe(MIN_WPM);
+    expect(clampWpm(MAX_WPM)).toBe(MAX_WPM);
+  });
+
+  it('redondea al paso de 25 más cercano', () => {
+    expect(clampWpm(312)).toBe(300);
+    expect(clampWpm(313)).toBe(325);
+    expect(clampWpm(437.5)).toBe(450);
+  });
+
+  it('ajusta al rango 100–1000', () => {
+    expect(clampWpm(50)).toBe(MIN_WPM);
+    expect(clampWpm(-200)).toBe(MIN_WPM);
+    expect(clampWpm(5000)).toBe(MAX_WPM);
+    expect(clampWpm(Number.POSITIVE_INFINITY)).toBe(MAX_WPM);
+    expect(clampWpm(Number.NEGATIVE_INFINITY)).toBe(MIN_WPM);
+  });
+
+  it('un valor que no es un número vuelve a la velocidad inicial', () => {
+    expect(clampWpm(Number.NaN)).toBe(DEFAULT_WPM);
+  });
+
+  it('siempre devuelve una velocidad que wordDurationMs acepta', () => {
+    for (const wpm of [-1, 0, 1, 99, 1001, Number.NaN]) {
+      expect(() => wordDurationMs(clampWpm(wpm))).not.toThrow();
+    }
   });
 });
 

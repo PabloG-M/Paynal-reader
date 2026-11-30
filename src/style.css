@@ -64,6 +64,23 @@ body,
   outline-offset: -1px;
 }
 
+.text-input__wpm {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.text-input__wpm input {
+  flex: 1;
+  accent-color: #e5484d;
+}
+
+.text-input__wpm output {
+  min-width: 5.5rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 .text-input__button {
   padding: 0.85rem;
   border: none;
@@ -84,6 +101,7 @@ body,
 /* --- Lector --- */
 
 .app--reading {
+  position: relative;
   cursor: pointer;
   /* Sin selección de texto ni zoom por doble toque al tocar la pantalla */
   user-select: none;
@@ -138,4 +156,29 @@ body,
 
 .reader__after {
   text-align: left;
+}
+
+/* Indicador de velocidad: aparece al cambiarla leyendo y se desvanece */
+.wpm-badge {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  background: #222;
+  color: #ccc;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  animation: wpm-badge-fade 1.2s ease-in forwards;
+}
+
+@keyframes wpm-badge-fade {
+  0%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
 }

@@ -3,8 +3,22 @@
 
 import type { Token } from './tokenizer.ts';
 
-/** Velocidad por defecto hasta que se pueda ajustar (tarea 1.6). */
+/** Velocidad inicial, en palabras por minuto. */
 export const DEFAULT_WPM = 300;
+/** Límites y paso del control de velocidad. */
+export const MIN_WPM = 100;
+export const MAX_WPM = 1000;
+export const WPM_STEP = 25;
+
+/**
+ * Ajusta una velocidad al rango permitido y la redondea al paso más cercano.
+ * Un valor que no es un número (NaN) vuelve a la velocidad inicial.
+ */
+export function clampWpm(wpm: number): number {
+  if (Number.isNaN(wpm)) return DEFAULT_WPM;
+  const stepped = Math.round(wpm / WPM_STEP) * WPM_STEP;
+  return Math.min(Math.max(stepped, MIN_WPM), MAX_WPM);
+}
 
 /**
  * Pausas extra, como fracción de la duración base de una palabra
