@@ -10,7 +10,7 @@ Cada punto es una tarea pequeña pensada para una rama y, si quieres, un issue d
 - [x] 1.1 Tokenizador: texto -> lista de palabras (con tests)
 - [x] 1.2 Pantalla del lector: palabra centrada en el centro de la pantalla, fondo oscuro
 - [x] 1.3 Reproducción a WPM fijo con temporizador
-- [ ] 1.4 ORP: resaltar la letra de reconocimiento y alinear la palabra sobre ella
+- [x] 1.4 ORP: resaltar la letra de reconocimiento y alinear la palabra sobre ella
 - [ ] 1.5 Pausas extra tras puntuación y en palabras largas (con tests)
 - [ ] 1.6 Control de velocidad (WPM)
 
