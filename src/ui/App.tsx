@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { DEFAULT_WPM } from '../core/player.ts';
+import { DEFAULT_WPM } from '../core/timing.ts';
 import { tokenize, type Token } from '../core/tokenizer.ts';
 import { Reader } from './Reader.tsx';
 import { TextInput } from './TextInput.tsx';

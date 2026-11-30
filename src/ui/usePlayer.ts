@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { createPlayer, type Player } from '../core/player.ts';
+import { tokenDurationMs } from '../core/timing.ts';
 import type { Token } from '../core/tokenizer.ts';
 
 export interface PlayerState {
@@ -22,9 +23,11 @@ export function usePlayer(tokens: Token[] | null, wpm: number): PlayerState {
   useEffect(() => {
     if (!tokens || tokens.length === 0) return;
 
+    // Se calculan todas de una vez: así un WPM inválido falla aquí y no a mitad de la lectura.
+    const durations = tokens.map((token) => tokenDurationMs(token, wpm));
     const player = createPlayer({
       length: tokens.length,
-      wpm,
+      durationMs: (i) => durations[i] ?? 0,
       onWord: setIndex,
       onEnd: () => setPlaying(false),
     });

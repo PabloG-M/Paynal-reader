@@ -1,22 +1,12 @@
-// Reproductor RSVP: avanza por las palabras de un texto a una velocidad dada.
+// Reproductor RSVP: avanza por las palabras de un texto, cada una el tiempo que le toque.
 // Lógica pura, sin DOM: solo usa setTimeout/clearTimeout, que en los tests se simulan.
-
-/** Velocidad por defecto hasta que se pueda ajustar (tarea 1.6). */
-export const DEFAULT_WPM = 300;
-
-/** Milisegundos que se muestra cada palabra a una velocidad de `wpm` palabras por minuto. */
-export function wordDurationMs(wpm: number): number {
-  if (!Number.isFinite(wpm) || wpm <= 0) {
-    throw new RangeError(`WPM must be a positive number, got ${wpm}`);
-  }
-  return 60_000 / wpm;
-}
+// No sabe nada de velocidad ni de puntuación: la duración de cada palabra se la dan (ver timing.ts).
 
 export interface PlayerOptions {
   /** Número de palabras del texto. */
   length: number;
-  /** Velocidad en palabras por minuto. */
-  wpm: number;
+  /** Milisegundos que se muestra la palabra `index`. */
+  durationMs: (index: number) => number;
   /** Se llama cada vez que cambia la palabra actual. */
   onWord: (index: number) => void;
   /** Se llama cuando la última palabra ha estado en pantalla su tiempo. */
@@ -34,9 +24,7 @@ export interface Player {
   index: () => number;
 }
 
-export function createPlayer({ length, wpm, onWord, onEnd }: PlayerOptions): Player {
-  // Se valida al crear, para que un WPM inválido falle pronto y no a mitad de la lectura.
-  const duration = wordDurationMs(wpm);
+export function createPlayer({ length, durationMs, onWord, onEnd }: PlayerOptions): Player {
   const lastIndex = Math.max(length - 1, 0);
 
   let index = 0;
@@ -49,10 +37,10 @@ export function createPlayer({ length, wpm, onWord, onEnd }: PlayerOptions): Pla
     timer = undefined;
   };
 
-  // Cada palabra programa la siguiente: así en la 1.5 cada una podrá durar distinto.
+  // Cada palabra programa la siguiente con su propia duración.
   const scheduleNext = () => {
     clearTimer();
-    timer = setTimeout(step, duration);
+    timer = setTimeout(step, durationMs(index));
   };
 
   const step = () => {
