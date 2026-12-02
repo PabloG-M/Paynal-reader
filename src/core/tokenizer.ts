@@ -1,13 +1,29 @@
 // Tokenizador: convierte un texto en la lista de palabras que el lector muestra una a una.
 // Lógica pura, sin DOM.
 
+import { replaceFormulas, type FormulaMatch } from './formula.ts';
+
+/** Fórmula LaTeX que ocupa el token entero (ver formula.ts). */
+export interface TokenFormula {
+  /** Contenido LaTeX, sin delimitadores. */
+  tex: string;
+  /** De bloque (`$$…$$`, `\[…\]`) o en línea. */
+  display: boolean;
+  /** Lo que va pegado delante, sin espacio (p. ej. `(`). */
+  before: string;
+  /** Lo que va pegado detrás, sin espacio (p. ej. `),`). */
+  after: string;
+}
+
 export interface Token {
-  /** Palabra tal cual, con su puntuación pegada. */
+  /** Palabra tal cual, con su puntuación pegada. Si es una fórmula, incluye sus delimitadores. */
   text: string;
   /** Cierra una frase: acaba en . ! ? … (con posibles comillas o paréntesis de cierre detrás). */
   sentenceEnd: boolean;
   /** Es la última palabra de su párrafo (antes de una línea en blanco o al final del texto). */
   paragraphEnd: boolean;
+  /** Solo si el token es una fórmula. */
+  formula?: TokenFormula;
 }
 
 /** Línea en blanco (puede contener espacios): separa párrafos. */
@@ -23,9 +39,49 @@ const CLOSING_ONLY = /^[.,;:!?…‽)\]}»”’%]+$/u;
 /** Fin de frase, permitiendo comillas o paréntesis de cierre después del signo. */
 const SENTENCE_END = /[.!?…‽][)\]}"'»”’]*$/u;
 
+/** Marcador que sustituye a cada fórmula mientras se divide el texto (zona Unicode privada). */
+const SLOT = /(\d+)/g;
+
 export function tokenize(text: string): Token[] {
   const normalized = text.normalize('NFC').replace(/\r\n?/g, '\n');
-  return normalized.split(PARAGRAPH_BREAK).flatMap(tokenizeParagraph);
+
+  // Cada fórmula se cambia por un marcador sin espacios, para que cuente como una sola
+  // palabra aunque tenga espacios o saltos de línea dentro.
+  const formulas: FormulaMatch[] = [];
+  const withSlots = replaceFormulas(normalized, (formula) => {
+    formulas.push(formula);
+    return `${formulas.length - 1}`;
+  });
+
+  return withSlots
+    .split(PARAGRAPH_BREAK)
+    .flatMap(tokenizeParagraph)
+    .map((token) => restoreFormula(token, formulas));
+}
+
+/** Devuelve las fórmulas a su sitio y marca el token como fórmula. */
+function restoreFormula(token: Token, formulas: readonly FormulaMatch[]): Token {
+  const first = new RegExp(SLOT.source).exec(token.text);
+  if (!first) return token;
+
+  const restore = (text: string) =>
+    text.replace(SLOT, (_, i: string) => formulas[Number(i)]?.raw ?? '');
+  const formula = formulas[Number(first[1])];
+  const text = restore(token.text);
+  if (!formula) return { ...token, text };
+
+  return {
+    ...token,
+    text,
+    // Se calcula sobre el texto ya restaurado (p. ej. `$x=1$.` cierra frase).
+    sentenceEnd: SENTENCE_END.test(text),
+    formula: {
+      tex: formula.tex,
+      display: formula.display,
+      before: token.text.slice(0, first.index),
+      after: restore(token.text.slice(first.index + first[0].length)),
+    },
+  };
 }
 
 function tokenizeParagraph(paragraph: string): Token[] {

@@ -117,4 +117,54 @@ describe('tokenize', () => {
       expect(paragraphEnds('uno\ndos')).toEqual([false, true]);
     });
   });
+
+  describe('fórmulas', () => {
+    it('una fórmula es un solo token aunque tenga espacios', () => {
+      expect(words('Sea $a + b = c$ cierto')).toEqual(['Sea', '$a + b = c$', 'cierto']);
+    });
+
+    it('marca el token como fórmula con su contenido y tipo', () => {
+      const [, formula] = tokenize('Sea $x^2$ real');
+      expect(formula?.formula).toEqual({ tex: 'x^2', display: false, before: '', after: '' });
+      const [display] = tokenize('$$\\int_0^1 f$$');
+      expect(display?.formula).toMatchObject({ tex: '\\int_0^1 f', display: true });
+    });
+
+    it('las palabras normales no llevan el campo formula', () => {
+      expect(tokenize('hola mundo').every((token) => token.formula === undefined)).toBe(true);
+    });
+
+    it('guarda aparte lo que va pegado delante y detrás', () => {
+      const [, token] = tokenize('valor ($x$), sigue');
+      expect(token?.text).toBe('($x$),');
+      expect(token?.formula).toMatchObject({ tex: 'x', before: '(', after: '),' });
+    });
+
+    it('la puntuación tras una fórmula sigue marcando el fin de frase', () => {
+      const tokens = tokenize('Es $x = 1$. Luego');
+      expect(tokens.map((t) => [t.text, t.sentenceEnd])).toEqual([
+        ['Es', false],
+        ['$x = 1$.', true],
+        ['Luego', false],
+      ]);
+    });
+
+    it('una fórmula de bloque en varias líneas es un token y puede cerrar párrafo', () => {
+      const tokens = tokenize('Antes:\n\n$$\na + b\n$$\n\nDespués');
+      expect(tokens.map((t) => [t.text, t.paragraphEnd])).toEqual([
+        ['Antes:', true],
+        ['$$\na + b\n$$', true],
+        ['Después', true],
+      ]);
+      expect(tokens[1]?.formula?.display).toBe(true);
+    });
+
+    it('una línea en blanco dentro de una fórmula de bloque no la parte', () => {
+      expect(words('$$\na\n\nb\n$$')).toEqual(['$$\na\n\nb\n$$']);
+    });
+
+    it('los importes en dólares siguen siendo palabras normales', () => {
+      expect(tokenize('Cuesta $5 y $10').every((token) => token.formula === undefined)).toBe(true);
+    });
+  });
 });
