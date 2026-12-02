@@ -2,20 +2,12 @@
 // Quita la sintaxis y deja el contenido; las fórmulas LaTeX se conservan intactas
 // para la Fase 3. Lógica pura, sin DOM.
 
+import { replaceFormulas } from '../core/formula.ts';
+
 /** Marcadores (zona Unicode de uso privado) para proteger trozos que no se deben tocar. */
 const SLOT_OPEN = '';
 const SLOT_CLOSE = '';
 const SLOT = /(\d+)/g;
-
-/** Fórmulas: `$$…$$` y `\[…\]` (pueden ocupar varias líneas), `\(…\)` y `$…$`. */
-const MATH = [
-  /\$\$[\s\S]+?\$\$/g,
-  /\\\[[\s\S]+?\\\]/g,
-  /\\\([\s\S]+?\\\)/g,
-  // $…$ en una línea: sin espacio tras el primer $ ni antes del segundo, y sin un número
-  // justo detrás (para no confundir importes como "$5 y $10").
-  /(?<!\\)\$(?=\S)[^$\n]*?(?<=\S)\$(?!\d)/g,
-];
 
 export function markdownToText(markdown: string): string {
   const slots: string[] = [];
@@ -28,9 +20,8 @@ export function markdownToText(markdown: string): string {
   text = text.replace(/(`+)([^\n]+?)\1(?!`)/g, (_, _ticks: string, code: string) =>
     protect(code.trim()),
   );
-  for (const pattern of MATH) {
-    text = text.replace(pattern, (formula) => protect(formula));
-  }
+  // Las fórmulas se detectan con las mismas reglas que usa el tokenizador.
+  text = replaceFormulas(text, (formula) => protect(formula.raw));
   // Escapes de Markdown (\* -> *): se protegen para que no cuenten como sintaxis.
   // No se tocan \( \) \[ \] ni \$, que son de LaTeX.
   text = text.replace(/\\([\\`*_{}#+\-.!>~|])/g, (_, char: string) => protect(char));
