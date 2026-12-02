@@ -48,3 +48,13 @@ describe('parseFile', () => {
     expect(() => parseFile('sin-extension', utf8(''))).toThrow(UnsupportedFileError);
   });
 });
+
+describe('fórmulas en archivos .md', () => {
+  it('llegan intactas al tokenizador como un solo token', async () => {
+    const { tokenize } = await import('../src/core/tokenizer.ts');
+    const text = parseFile('apuntes.md', utf8('# Tema\n\nLa **energía** es $E = m c^2$, ¿no?'));
+    const formula = tokenize(text).find((token) => token.formula);
+    expect(formula?.text).toBe('$E = m c^2$,');
+    expect(formula?.formula?.tex).toBe('E = m c^2');
+  });
+});
