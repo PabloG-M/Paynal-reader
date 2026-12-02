@@ -11,6 +11,11 @@ export interface PlayerState {
   ended: boolean;
   /** Pausa si está reproduciendo; si no, reanuda (o vuelve a empezar si había terminado). */
   toggle: () => void;
+  /**
+   * Salta a la palabra que devuelva `target` a partir de la actual. Si estaba leyendo,
+   * sigue leyendo desde ahí; si estaba en pausa, sigue en pausa.
+   */
+  seekWith: (target: (currentIndex: number) => number) => void;
 }
 
 /**
@@ -72,5 +77,13 @@ export function usePlayer(tokens: Token[] | null, wpm: number): PlayerState {
     setPlaying(player.isPlaying());
   }, []);
 
-  return { index, playing, ended, toggle };
+  // Lee el índice del propio reproductor (no del estado) para no usar un valor desfasado.
+  const seekWith = useCallback((target: (currentIndex: number) => number) => {
+    const player = playerRef.current;
+    if (!player) return;
+    player.seek(target(player.index()));
+    setEnded(false);
+  }, []);
+
+  return { index, playing, ended, toggle, seekWith };
 }

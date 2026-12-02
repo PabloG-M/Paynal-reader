@@ -1,3 +1,4 @@
+import { WORD_JUMP } from '../core/navigation.ts';
 import { MAX_WPM, MIN_WPM } from '../core/timing.ts';
 
 interface PausePanelProps {
@@ -6,6 +7,10 @@ interface PausePanelProps {
   wpm: number;
   onSlower: () => void;
   onFaster: () => void;
+  onPreviousSentence: () => void;
+  onBackWords: () => void;
+  onForwardWords: () => void;
+  onNextSentence: () => void;
   onExit: () => void;
 }
 
@@ -13,11 +18,13 @@ interface PausePanelProps {
 const isTouchScreen = (): boolean => window.matchMedia('(hover: none)').matches;
 
 /**
- * Panel que aparece abajo al pausar: estado, velocidad y botón para salir.
- * Pulsar sus botones no reanuda la lectura; tocar en cualquier otro sitio sí.
+ * Panel que aparece abajo al pausar: estado, saltos por el texto, velocidad y botón
+ * para salir. Pulsar sus botones no reanuda la lectura; tocar en cualquier otro sitio sí.
  */
-export function PausePanel({ ended, wpm, onSlower, onFaster, onExit }: PausePanelProps) {
-  const action = isTouchScreen() ? 'Toca' : 'Pulsa Espacio';
+export function PausePanel(props: PausePanelProps) {
+  const { ended, wpm } = props;
+  const touch = isTouchScreen();
+  const action = touch ? 'Toca' : 'Pulsa Espacio';
   const hint = ended ? `${action} para volver a empezar` : `${action} para continuar`;
 
   // Los botones no dejan pasar el clic al lector, que lo tomaría como "reanudar".
@@ -30,11 +37,34 @@ export function PausePanel({ ended, wpm, onSlower, onFaster, onExit }: PausePane
     <section class="pause-panel" aria-label="Lectura en pausa">
       <p class="pause-panel__status">{ended ? 'Fin del texto' : 'En pausa'}</p>
 
+      <div class="pause-panel__nav">
+        <button type="button" onClick={only(props.onPreviousSentence)} aria-label="Frase anterior">
+          « Frase
+        </button>
+        <button
+          type="button"
+          onClick={only(props.onBackWords)}
+          aria-label={`Retroceder ${WORD_JUMP} palabras`}
+        >
+          −{WORD_JUMP}
+        </button>
+        <button
+          type="button"
+          onClick={only(props.onForwardWords)}
+          aria-label={`Avanzar ${WORD_JUMP} palabras`}
+        >
+          +{WORD_JUMP}
+        </button>
+        <button type="button" onClick={only(props.onNextSentence)} aria-label="Frase siguiente">
+          Frase »
+        </button>
+      </div>
+
       <div class="pause-panel__wpm">
         <button
           type="button"
           class="pause-panel__step"
-          onClick={only(onSlower)}
+          onClick={only(props.onSlower)}
           disabled={wpm <= MIN_WPM}
           aria-label="Bajar velocidad"
         >
@@ -46,7 +76,7 @@ export function PausePanel({ ended, wpm, onSlower, onFaster, onExit }: PausePane
         <button
           type="button"
           class="pause-panel__step"
-          onClick={only(onFaster)}
+          onClick={only(props.onFaster)}
           disabled={wpm >= MAX_WPM}
           aria-label="Subir velocidad"
         >
@@ -54,11 +84,14 @@ export function PausePanel({ ended, wpm, onSlower, onFaster, onExit }: PausePane
         </button>
       </div>
 
-      <button type="button" class="pause-panel__exit" onClick={only(onExit)}>
+      <button type="button" class="pause-panel__exit" onClick={only(props.onExit)}>
         Volver
       </button>
 
-      <p class="pause-panel__hint">{hint}</p>
+      <p class="pause-panel__hint">
+        {hint}
+        {touch ? ' · desliza para cambiar de frase' : ' · ←/→ frase, Shift+←/→ 10 palabras'}
+      </p>
     </section>
   );
 }
