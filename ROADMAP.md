@@ -16,7 +16,7 @@ Cada punto es una tarea pequeña pensada para una rama y, si quieres, un issue d
 
 ## Fase 2: Controles y archivos
 - [x] 2.1 Cargar archivo `.txt` y `.md` (limpiando la sintaxis markdown)
-- [ ] 2.2 Tocar la pantalla / espacio para pausar y reanudar
+- [x] 2.2 Tocar la pantalla / espacio para pausar y reanudar
 - [ ] 2.3 Rebobinar y avanzar (por palabras y por frase); gestos en móvil, flechas en escritorio
 - [ ] 2.4 Barra de progreso y salto a un punto del texto
 - [ ] 2.5 Guardar y recuperar la posición por documento y los ajustes
