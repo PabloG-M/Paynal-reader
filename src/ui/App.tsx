@@ -17,6 +17,7 @@ import { browserStore } from '../storage/store.ts';
 import { PausePanel } from './PausePanel.tsx';
 import { Reader } from './Reader.tsx';
 import { TextInput } from './TextInput.tsx';
+import { loadKatex } from './katex.ts';
 import { usePlayer } from './usePlayer.ts';
 
 /** Almacenamiento del navegador (null si no se puede usar: la app funciona sin recordar). */
@@ -111,6 +112,8 @@ export function App() {
     const docId = documentId(text);
     saveLastText(store, text);
     const saved = loadPosition(store, docId, newTokens.length);
+    // Si el texto tiene fórmulas, empieza a descargar KaTeX ya, antes de llegar a la primera.
+    if (newTokens.some((token) => token.formula)) void loadKatex().catch(() => undefined);
     setWpmBadgeKey(0);
     setSession({
       tokens: newTokens,
@@ -235,7 +238,7 @@ export function App() {
       </div>
       {/* Ocupa el espacio libre: en pausa, la palabra se centra por encima del panel */}
       <div class="reader-area">
-        <Reader word={session.tokens[index]?.text ?? ''} dimmed={!playing} />
+        <Reader token={session.tokens[index]} dimmed={!playing} />
       </div>
       {/* key: al cambiar, Preact crea otro elemento y la animación empieza de nuevo */}
       {wpmBadgeKey > 0 && playing && (

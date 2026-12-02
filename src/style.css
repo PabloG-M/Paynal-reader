@@ -366,3 +366,42 @@ body,
   justify-content: center;
   gap: 0.75rem;
 }
+
+/* --- Fórmulas (KaTeX) --- */
+
+/* Sin marcas guía: la fórmula se centra entera, no por su letra ORP */
+.reader--formula::before,
+.reader--formula::after {
+  display: none;
+}
+
+.formula {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  /* El tamaño base no depende de la longitud: si no cabe, Formula.tsx la reduce */
+  font-size: clamp(1.4rem, 6vw, 2.75rem);
+}
+
+.formula__content {
+  display: inline-block;
+  white-space: nowrap;
+  transform-origin: center;
+}
+
+/* Las fórmulas de bloque, algo más grandes y sin el margen que KaTeX les pone */
+.formula__content--display {
+  font-size: 1.2em;
+}
+
+.formula__content .katex-display {
+  display: inline-block;
+  margin: 0;
+}
+
+/* LaTeX no válido (o KaTeX aún sin descargar): texto original, en otro color */
+.formula__content--raw {
+  color: #c9a26b;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.7em;
+}
