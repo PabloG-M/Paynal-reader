@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   clampWpm,
   formatRemaining,
+  formulaWords,
   remainingMs,
   DEFAULT_PAUSES,
   DEFAULT_WPM,
@@ -170,5 +171,41 @@ describe('formatRemaining', () => {
     expect(formatRemaining(60 * MIN)).toBe('1 h');
     expect(formatRemaining(65 * MIN)).toBe('1 h 5 min');
     expect(formatRemaining(150 * MIN)).toBe('2 h 30 min');
+  });
+});
+
+describe('fórmulas', () => {
+  /** Token de fórmula con el LaTeX dado. */
+  const formula = (tex: string, display = false, flags: Partial<Omit<Token, 'text'>> = {}): Token =>
+    token(`$${tex}$`, { ...flags, formula: { tex, display, before: '', after: '' } });
+
+  it('una fórmula corta vale el mínimo: 3 palabras', () => {
+    expect(formulaWords('x^2', false)).toBe(3);
+    expect(ms(formula('x^2'))).toBe(600);
+  });
+
+  it('suma una palabra por cada 6 caracteres de LaTeX', () => {
+    expect(formulaWords('a'.repeat(6), false)).toBe(4);
+    expect(formulaWords('a'.repeat(23), false)).toBe(6);
+  });
+
+  it('tiene un máximo de 15 palabras', () => {
+    expect(formulaWords('a'.repeat(500), false)).toBe(15);
+    expect(ms(formula('a'.repeat(500)))).toBe(3000);
+  });
+
+  it('las de bloque duran un 50 % más', () => {
+    expect(formulaWords('x^2', true)).toBe(4.5);
+    expect(ms(formula('x^2', true))).toBe(900);
+  });
+
+  it('no suma el extra de palabra larga, pero sí la puntuación', () => {
+    expect(ms(formula('abcdefghijk'))).toBe(800); // 3 + 1 palabras, sin extra por letras
+    expect(ms(formula('x', false, { sentenceEnd: true }))).toBe(800); // 3 + 1 por fin de frase
+  });
+
+  it('acepta otros valores', () => {
+    const pauses = { ...DEFAULT_PAUSES, formulaMinWords: 5, formulaDisplay: 1 };
+    expect(formulaWords('x', true, pauses)).toBe(10);
   });
 });
