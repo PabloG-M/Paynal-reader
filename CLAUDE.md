@@ -10,7 +10,8 @@ App web personal para leer más rápido: muestra un texto palabra a palabra en e
 - **pdf.js** (`pdfjs-dist`) para PDF (fase posterior).
 - **Vitest** para tests de la lógica (tokenizador, temporizador, detector de fórmulas).
 - Persistencia local con `localStorage` / IndexedDB (posición de lectura, ajustes, textos recientes).
-- Repositorio **privado**. Despliegue pendiente de decidir (ver roadmap 0.2): GitHub Pages con GitHub Actions si la cuenta tiene GitHub Pro (p. ej. por el Student Developer Pack), o Cloudflare Pages / Netlify en caso contrario.
+- Repositorio **público**, con licencia MIT (`LICENSE`). No subir nunca secretos, tokens ni datos personales.
+- Despliegue en **Cloudflare Pages**: cada push a `main` publica https://paynal-reader.pages.dev y cada rama tiene su vista previa (configuración en el README).
 
 ## Comandos
 
@@ -22,17 +23,18 @@ npm run build      # build de producción
 npm run lint       # linter
 ```
 
-## Estructura prevista
+## Estructura
 
 ```
 src/
-  core/        # lógica pura, sin DOM: tokenizer, scheduler (tiempos), orp, formula-detector
-  parsers/     # md/txt -> tokens; pdf -> texto (más adelante)
-  ui/          # componentes: Reader, Controls, Settings, FileLoader
-  storage/     # persistencia (posición, ajustes)
-  main.ts
-public/        # manifest, iconos, service worker
+  core/        # lógica pura, sin DOM: tokenizer, player, timing, orp, formula, navigation, gesture, documentId
+  parsers/     # md/txt -> texto (markdown, decode, file); pdf -> texto (más adelante)
+  ui/          # componentes Preact: App, Reader, Formula, PausePanel, TextInput, FileLoader, usePlayer
+  storage/     # persistencia en localStorage (ajustes, posiciones, último texto)
+  main.tsx
+public/        # manifest, iconos, service worker (fase 5)
 tests/
+docs/          # guía para generar documentos con IA
 ```
 
 Regla: la lógica de `core/` y `parsers/` no toca el DOM y debe tener tests.
