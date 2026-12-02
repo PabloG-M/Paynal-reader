@@ -63,13 +63,25 @@ describe('store', () => {
 
 describe('ajustes', () => {
   it('sin nada guardado, usa los valores por defecto', () => {
-    expect(loadSettings(new MemoryStore())).toEqual({ wpm: 300 });
+    expect(loadSettings(new MemoryStore())).toEqual({ wpm: 300, formulaMode: 'extra' });
   });
 
-  it('recuerda la velocidad', () => {
+  it('recuerda la velocidad y el modo de las fórmulas', () => {
     const store = new MemoryStore();
-    saveSettings(store, { wpm: 450 });
-    expect(loadSettings(store)).toEqual({ wpm: 450 });
+    saveSettings(store, { wpm: 450, formulaMode: 'stop' });
+    expect(loadSettings(store)).toEqual({ wpm: 450, formulaMode: 'stop' });
+  });
+
+  it('ajustes guardados por una versión anterior (sin modo de fórmulas) siguen valiendo', () => {
+    const store = new MemoryStore();
+    writeJson(store, 'settings', { wpm: 450 });
+    expect(loadSettings(store)).toEqual({ wpm: 450, formulaMode: 'extra' });
+  });
+
+  it('descarta un modo de fórmulas desconocido', () => {
+    const store = new MemoryStore();
+    writeJson(store, 'settings', { wpm: 300, formulaMode: 'saltar' });
+    expect(loadSettings(store).formulaMode).toBe('extra');
   });
 
   it('corrige una velocidad guardada fuera de rango y descarta valores raros', () => {
@@ -81,8 +93,8 @@ describe('ajustes', () => {
   });
 
   it('funciona aunque el almacenamiento falle', () => {
-    expect(loadSettings(brokenStore)).toEqual({ wpm: 300 });
-    expect(() => saveSettings(brokenStore, { wpm: 400 })).not.toThrow();
+    expect(loadSettings(brokenStore)).toEqual({ wpm: 300, formulaMode: 'extra' });
+    expect(() => saveSettings(brokenStore, { wpm: 400, formulaMode: 'stop' })).not.toThrow();
   });
 });
 

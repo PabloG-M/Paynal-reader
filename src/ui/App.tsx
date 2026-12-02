@@ -12,7 +12,7 @@ import { clampWpm, formatRemaining, remainingMs, WPM_STEP } from '../core/timing
 import { tokenize, type Token } from '../core/tokenizer.ts';
 import { loadLastText, saveLastText } from '../storage/lastText.ts';
 import { clearPosition, loadPosition, savePosition } from '../storage/positions.ts';
-import { loadSettings, saveSettings } from '../storage/settings.ts';
+import { loadSettings, saveSettings, type FormulaMode } from '../storage/settings.ts';
 import { browserStore } from '../storage/store.ts';
 import { PausePanel } from './PausePanel.tsx';
 import { Reader } from './Reader.tsx';
@@ -41,6 +41,9 @@ interface TouchStart {
   time: number;
 }
 
+/** En pantallas táctiles las pistas dicen "Toca"; con ratón y teclado, "Pulsa Espacio". */
+const touchScreen = (): boolean => window.matchMedia('(hover: none)').matches;
+
 /** Porcentaje leído: 0 en la primera palabra, 100 en la última. */
 const progressPercent = (index: number, total: number): number =>
   total > 1 ? (index / (total - 1)) * 100 : 100;
@@ -50,14 +53,18 @@ export function App() {
   const [text, setText] = useState(() => loadLastText(store));
   const [session, setSession] = useState<Session | null>(null);
   const [wpm, setWpm] = useState(() => loadSettings(store).wpm);
+  const [formulaMode, setFormulaMode] = useState<FormulaMode>(
+    () => loadSettings(store).formulaMode,
+  );
   // Cambia cada vez que se ajusta la velocidad leyendo: vuelve a lanzar el indicador.
   const [wpmBadgeKey, setWpmBadgeKey] = useState(0);
 
   const tokens = session?.tokens ?? null;
-  const { index, playing, ended, durations, toggle, seekWith } = usePlayer(
+  const { index, playing, ended, stopped, durations, toggle, seekWith } = usePlayer(
     tokens,
     wpm,
     session?.resumeAt ?? 0,
+    formulaMode === 'stop',
   );
 
   const touchStart = useRef<TouchStart | null>(null);
@@ -68,7 +75,7 @@ export function App() {
 
   // --- Persistencia ---
 
-  useEffect(() => saveSettings(store, { wpm }), [wpm]);
+  useEffect(() => saveSettings(store, { wpm, formulaMode }), [wpm, formulaMode]);
 
   // Último estado de la lectura, para poder guardarlo desde cualquier sitio (al salir, al cerrar…).
   const latest = useRef({ docId: '', index: 0, total: 0, ended: false });
@@ -189,6 +196,8 @@ export function App() {
           onTextChange={setText}
           wpm={wpm}
           onWpmChange={changeWpm}
+          formulaMode={formulaMode}
+          onFormulaModeChange={setFormulaMode}
           onSubmit={startReading}
         />
       </main>
@@ -238,7 +247,8 @@ export function App() {
       </div>
       {/* Ocupa el espacio libre: en pausa, la palabra se centra por encima del panel */}
       <div class="reader-area">
-        <Reader token={session.tokens[index]} dimmed={!playing} />
+        {/* Detenida sola en una fórmula: se ve entera, sin atenuar */}
+        <Reader token={session.tokens[index]} dimmed={!playing && !stopped} />
       </div>
       {/* key: al cambiar, Preact crea otro elemento y la animación empieza de nuevo */}
       {wpmBadgeKey > 0 && playing && (
@@ -246,7 +256,12 @@ export function App() {
           {wpm} WPM
         </div>
       )}
-      {!playing && (
+      {stopped && (
+        <p class="stop-hint" aria-live="polite">
+          {touchScreen() ? 'Toca' : 'Pulsa Espacio'} para continuar
+        </p>
+      )}
+      {!playing && !stopped && (
         <PausePanel
           ended={ended}
           index={index}

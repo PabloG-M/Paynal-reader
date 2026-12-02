@@ -405,3 +405,60 @@ body,
   font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
   font-size: 0.7em;
 }
+
+/* Selector del modo de fórmulas: dos botones unidos */
+.text-input__formulas {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.text-input__formulas legend {
+  float: left;
+  margin-right: 0.75rem;
+  padding: 0;
+}
+
+.text-input__formulas label {
+  flex: 1;
+  padding: 0.55rem 0.5rem;
+  border: 1px solid #444;
+  border-radius: 0.5rem;
+  text-align: center;
+  font-size: 0.95rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.text-input__formulas label.is-selected {
+  border-color: #e5484d;
+  background: rgba(229, 72, 77, 0.15);
+}
+
+.text-input__formulas input {
+  /* Oculto pero accesible con teclado y lectores de pantalla */
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.text-input__formulas label:has(input:focus-visible) {
+  outline: 2px solid #e5484d;
+  outline-offset: 2px;
+}
+
+/* Pista discreta cuando la lectura se detiene sola en una fórmula */
+.stop-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  margin: 0;
+  text-align: center;
+  color: #888;
+  font-size: 0.95rem;
+  pointer-events: none;
+}

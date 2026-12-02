@@ -37,6 +37,14 @@ export interface PauseSettings {
   perExtraLetter: number;
   /** Extra máximo por longitud. */
   maxLongWord: number;
+  /** Una fórmula cuenta como al menos este número de palabras… */
+  formulaMinWords: number;
+  /** …más una por cada tantos caracteres de LaTeX… */
+  formulaCharsPerWord: number;
+  /** …hasta este máximo. */
+  formulaMaxWords: number;
+  /** Extra para las fórmulas de bloque (0,5 = un 50 % más). */
+  formulaDisplay: number;
 }
 
 export const DEFAULT_PAUSES: Readonly<PauseSettings> = {
@@ -46,6 +54,10 @@ export const DEFAULT_PAUSES: Readonly<PauseSettings> = {
   longWordLetters: 8,
   perExtraLetter: 0.1,
   maxLongWord: 1,
+  formulaMinWords: 3,
+  formulaCharsPerWord: 6,
+  formulaMaxWords: 15,
+  formulaDisplay: 0.5,
 };
 
 /** Coma, punto y coma, dos puntos o guion al final, con posibles cierres de comillas o paréntesis detrás. */
@@ -66,7 +78,27 @@ export function tokenDurationMs(
   wpm: number,
   pauses: Readonly<PauseSettings> = DEFAULT_PAUSES,
 ): number {
-  return wordDurationMs(wpm) * (1 + punctuationExtra(token, pauses) + lengthExtra(token.text, pauses));
+  const base = wordDurationMs(wpm);
+  const punctuation = punctuationExtra(token, pauses);
+  if (token.formula) {
+    // Las fórmulas duran según su longitud (no se suma el extra de palabra larga).
+    return base * (formulaWords(token.formula.tex, token.formula.display, pauses) + punctuation);
+  }
+  return base * (1 + punctuation + lengthExtra(token.text, pauses));
+}
+
+/**
+ * Cuántas "palabras" vale una fórmula: un mínimo, una más por cada `formulaCharsPerWord`
+ * caracteres de LaTeX, con un máximo; las de bloque, además, un `formulaDisplay` más.
+ */
+export function formulaWords(
+  tex: string,
+  display: boolean,
+  pauses: Readonly<PauseSettings> = DEFAULT_PAUSES,
+): number {
+  const byLength = pauses.formulaMinWords + Math.floor(tex.length / pauses.formulaCharsPerWord);
+  const words = Math.min(byLength, pauses.formulaMaxWords);
+  return display ? words * (1 + pauses.formulaDisplay) : words;
 }
 
 /** De las pausas por puntuación que correspondan, solo se aplica la mayor. */
