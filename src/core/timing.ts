@@ -84,3 +84,22 @@ function lengthExtra(text: string, pauses: Readonly<PauseSettings>): number {
   const extraLetters = Math.max(0, letters - pauses.longWordLetters);
   return Math.min(extraLetters * pauses.perExtraLetter, pauses.maxLongWord);
 }
+
+/** Milisegundos que faltan para terminar, contando desde la palabra `index` (incluida). */
+export function remainingMs(durations: readonly number[], index: number): number {
+  let total = 0;
+  for (let i = Math.max(0, Math.trunc(index)); i < durations.length; i += 1) {
+    total += durations[i] ?? 0;
+  }
+  return total;
+}
+
+/** Tiempo restante en texto corto: "menos de 1 min", "12 min", "1 h 5 min". */
+export function formatRemaining(ms: number): string {
+  const minutes = Math.round(ms / 60_000);
+  if (minutes < 1) return 'menos de 1 min';
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
+}

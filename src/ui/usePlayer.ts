@@ -9,6 +9,8 @@ export interface PlayerState {
   playing: boolean;
   /** La lectura llegó al final (hasta que se vuelva a empezar). */
   ended: boolean;
+  /** Milisegundos de cada palabra a la velocidad actual (para estimar el tiempo restante). */
+  durations: readonly number[];
   /** Pausa si está reproduciendo; si no, reanuda (o vuelve a empezar si había terminado). */
   toggle: () => void;
   /**
@@ -85,5 +87,5 @@ export function usePlayer(tokens: Token[] | null, wpm: number): PlayerState {
     setEnded(false);
   }, []);
 
-  return { index, playing, ended, toggle, seekWith };
+  return { index, playing, ended, durations, toggle, seekWith };
 }
