@@ -214,3 +214,82 @@ body,
     opacity: 0;
   }
 }
+
+.reader--dimmed {
+  opacity: 0.45;
+  transition: opacity 0.15s;
+}
+
+/* --- Panel de pausa --- */
+
+.pause-panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.25rem 1rem calc(1.25rem + env(safe-area-inset-bottom));
+  border-top: 1px solid #2a2a2a;
+  background: #181818;
+  cursor: default;
+}
+
+.pause-panel p {
+  margin: 0;
+}
+
+.pause-panel__status {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.pause-panel__wpm {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.pause-panel__step {
+  width: 3rem;
+  height: 3rem;
+  border: 1px solid #444;
+  border-radius: 50%;
+  background: #222;
+  color: inherit;
+  font: inherit;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.pause-panel__step:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.pause-panel__wpm-value {
+  min-width: 6rem;
+  text-align: center;
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.pause-panel__exit {
+  min-width: 10rem;
+  padding: 0.75rem 1.5rem;
+  border: 1px solid #444;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.pause-panel__hint {
+  color: #888;
+  font-size: 0.9rem;
+}

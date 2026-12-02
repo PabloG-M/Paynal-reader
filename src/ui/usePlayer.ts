@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { createPlayer, type Player } from '../core/player.ts';
 import { tokenDurationMs } from '../core/timing.ts';
 import type { Token } from '../core/tokenizer.ts';
@@ -7,6 +7,8 @@ export interface PlayerState {
   /** Índice de la palabra que se muestra. */
   index: number;
   playing: boolean;
+  /** La lectura llegó al final (hasta que se vuelva a empezar). */
+  ended: boolean;
   /** Pausa si está reproduciendo; si no, reanuda (o vuelve a empezar si había terminado). */
   toggle: () => void;
 }
@@ -19,6 +21,7 @@ export interface PlayerState {
 export function usePlayer(tokens: Token[] | null, wpm: number): PlayerState {
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [ended, setEnded] = useState(false);
   const playerRef = useRef<Player | null>(null);
 
   // El reproductor consulta las duraciones a través de esta ref, así que se pueden
@@ -30,17 +33,23 @@ export function usePlayer(tokens: Token[] | null, wpm: number): PlayerState {
   const durationsRef = useRef(durations);
   durationsRef.current = durations;
 
-  useEffect(() => {
+  // useLayoutEffect: arranca antes de pintar, para que al abrir el lector no se vea
+  // ni un instante el estado "en pausa".
+  useLayoutEffect(() => {
     if (!tokens || tokens.length === 0) return;
 
     const player = createPlayer({
       length: tokens.length,
       durationMs: (i) => durationsRef.current[i] ?? 0,
       onWord: setIndex,
-      onEnd: () => setPlaying(false),
+      onEnd: () => {
+        setPlaying(false);
+        setEnded(true);
+      },
     });
     playerRef.current = player;
     setIndex(0);
+    setEnded(false);
     player.play();
     setPlaying(true);
 
@@ -58,9 +67,10 @@ export function usePlayer(tokens: Token[] | null, wpm: number): PlayerState {
       player.pause();
     } else {
       player.play();
+      setEnded(false);
     }
     setPlaying(player.isPlaying());
   }, []);
 
-  return { index, playing, toggle };
+  return { index, playing, ended, toggle };
 }
