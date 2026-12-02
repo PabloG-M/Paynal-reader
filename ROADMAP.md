@@ -23,7 +23,7 @@ Cada punto es una tarea pequeña pensada para una rama y, si quieres, un issue d
 
 ## Fase 3: Fórmulas LaTeX
 - [x] 3.1 Detector de fórmulas en el texto (`$`, `$$`, `\(\)`, `\[\]`) como tokens especiales (con tests)
-- [ ] 3.2 Render con KaTeX de la fórmula completa
+- [x] 3.2 Render con KaTeX de la fórmula completa
 - [ ] 3.3 Tiempo extra configurable, o pausa automática hasta tocar para continuar
 
 ## Fase 4: PDF
