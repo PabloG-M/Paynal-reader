@@ -21,6 +21,8 @@ interface PausePanelProps {
   onForwardWords: () => void;
   onNextSentence: () => void;
   onExit: () => void;
+  /** Si se pasa, muestra "Desde el principio" (al retomar un documento guardado). */
+  onRestart?: () => void;
 }
 
 /** Números con separador de miles a la española: 1.234. */
@@ -114,9 +116,16 @@ export function PausePanel(props: PausePanelProps) {
         </button>
       </div>
 
-      <button type="button" class="pause-panel__exit" onClick={only(props.onExit)}>
-        Volver
-      </button>
+      <div class="pause-panel__actions">
+        {props.onRestart && (
+          <button type="button" class="pause-panel__exit" onClick={only(props.onRestart)}>
+            Desde el principio
+          </button>
+        )}
+        <button type="button" class="pause-panel__exit" onClick={only(props.onExit)}>
+          Volver
+        </button>
+      </div>
 
       <p class="pause-panel__hint">
         {hint}

@@ -23,9 +23,11 @@ export interface PlayerState {
 /**
  * Conecta el reproductor de core/ con Preact. Cada vez que llega un texto nuevo
  * crea un reproductor y empieza a leer; al salir (tokens = null) lo para.
+ * Si `resumeAt` > 0, en vez de empezar a leer se queda en pausa en esa palabra
+ * (para continuar un documento donde se dejó).
  * Cambiar la velocidad no reinicia la lectura: la palabra siguiente ya usa la nueva.
  */
-export function usePlayer(tokens: Token[] | null, wpm: number): PlayerState {
+export function usePlayer(tokens: Token[] | null, wpm: number, resumeAt = 0): PlayerState {
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [ended, setEnded] = useState(false);
@@ -57,14 +59,23 @@ export function usePlayer(tokens: Token[] | null, wpm: number): PlayerState {
     playerRef.current = player;
     setIndex(0);
     setEnded(false);
-    player.play();
-    setPlaying(true);
+    if (resumeAt > 0) {
+      player.seek(resumeAt);
+      setPlaying(false);
+    } else {
+      player.play();
+      setPlaying(true);
+    }
 
     return () => {
       player.pause();
       playerRef.current = null;
       setPlaying(false);
+      // Que el siguiente texto no herede ni un instante la posición de este.
+      setIndex(0);
+      setEnded(false);
     };
+    // resumeAt se fija a la vez que tokens (al pulsar Leer), así que basta con depender de tokens.
   }, [tokens]);
 
   const toggle = useCallback(() => {

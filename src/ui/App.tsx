@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { documentId } from '../core/documentId.ts';
 import { classifySwipe } from '../core/gesture.ts';
 import {
   jumpWords,
@@ -7,18 +8,30 @@ import {
   sentenceStart,
   WORD_JUMP,
 } from '../core/navigation.ts';
-import {
-  clampWpm,
-  DEFAULT_WPM,
-  formatRemaining,
-  remainingMs,
-  WPM_STEP,
-} from '../core/timing.ts';
+import { clampWpm, formatRemaining, remainingMs, WPM_STEP } from '../core/timing.ts';
 import { tokenize, type Token } from '../core/tokenizer.ts';
+import { loadLastText, saveLastText } from '../storage/lastText.ts';
+import { clearPosition, loadPosition, savePosition } from '../storage/positions.ts';
+import { loadSettings, saveSettings } from '../storage/settings.ts';
+import { browserStore } from '../storage/store.ts';
 import { PausePanel } from './PausePanel.tsx';
 import { Reader } from './Reader.tsx';
 import { TextInput } from './TextInput.tsx';
 import { usePlayer } from './usePlayer.ts';
+
+/** Almacenamiento del navegador (null si no se puede usar: la app funciona sin recordar). */
+const store = browserStore();
+
+/** Cada cuántas palabras se guarda la posición mientras se lee. */
+const SAVE_EVERY_WORDS = 20;
+
+/** Una lectura abierta: el texto ya dividido, su identificador y dónde se retomó. */
+interface Session {
+  tokens: Token[];
+  docId: string;
+  /** Palabra en la que se abrió en pausa por tener una posición guardada (0 = desde el principio). */
+  resumeAt: number;
+}
 
 /** Dónde y cuándo empezó a tocar el dedo, para reconocer deslizamientos. */
 interface TouchStart {
@@ -33,12 +46,18 @@ const progressPercent = (index: number, total: number): number =>
 
 // Componente raíz: alterna entre la pantalla de pegar texto y el lector.
 export function App() {
-  const [text, setText] = useState('');
-  const [tokens, setTokens] = useState<Token[] | null>(null);
-  const [wpm, setWpm] = useState(DEFAULT_WPM);
+  const [text, setText] = useState(() => loadLastText(store));
+  const [session, setSession] = useState<Session | null>(null);
+  const [wpm, setWpm] = useState(() => loadSettings(store).wpm);
   // Cambia cada vez que se ajusta la velocidad leyendo: vuelve a lanzar el indicador.
   const [wpmBadgeKey, setWpmBadgeKey] = useState(0);
-  const { index, playing, ended, durations, toggle, seekWith } = usePlayer(tokens, wpm);
+
+  const tokens = session?.tokens ?? null;
+  const { index, playing, ended, durations, toggle, seekWith } = usePlayer(
+    tokens,
+    wpm,
+    session?.resumeAt ?? 0,
+  );
 
   const touchStart = useRef<TouchStart | null>(null);
   // Tras un deslizamiento el navegador también lanza un clic: hay que ignorarlo.
@@ -46,11 +65,64 @@ export function App() {
 
   const isReading = tokens !== null;
 
-  const startReading = () => {
-    setWpmBadgeKey(0);
-    setTokens(tokenize(text));
+  // --- Persistencia ---
+
+  useEffect(() => saveSettings(store, { wpm }), [wpm]);
+
+  // Último estado de la lectura, para poder guardarlo desde cualquier sitio (al salir, al cerrar…).
+  const latest = useRef({ docId: '', index: 0, total: 0, ended: false });
+  latest.current = {
+    docId: session?.docId ?? '',
+    index,
+    total: tokens?.length ?? 0,
+    ended,
   };
-  const exitReading = () => setTokens(null);
+  const persistPosition = () => {
+    const { docId, index: current, total, ended: finished } = latest.current;
+    if (!docId) return;
+    // Al terminar o al volver al principio no hay nada que retomar.
+    if (finished || current <= 0) clearPosition(store, docId);
+    else savePosition(store, docId, current, total);
+  };
+
+  // Al pausar, al terminar y cada SAVE_EVERY_WORDS palabras mientras se lee.
+  useEffect(() => {
+    if (session && (!playing || ended || index % SAVE_EVERY_WORDS === 0)) persistPosition();
+  }, [session, index, playing, ended]);
+
+  // Al cambiar de app o cerrar la pestaña (en el móvil puede no haber otro aviso).
+  useEffect(() => {
+    if (!isReading) return;
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') persistPosition();
+    };
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', persistPosition);
+    return () => {
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('pagehide', persistPosition);
+    };
+  }, [isReading]);
+
+  // --- Acciones ---
+
+  const startReading = () => {
+    const newTokens = tokenize(text);
+    const docId = documentId(text);
+    saveLastText(store, text);
+    const saved = loadPosition(store, docId, newTokens.length);
+    setWpmBadgeKey(0);
+    setSession({
+      tokens: newTokens,
+      docId,
+      // Se retoma al principio de la frase donde se dejó, para no empezar a medias.
+      resumeAt: saved === null ? 0 : sentenceStart(newTokens, saved),
+    });
+  };
+  const exitReading = () => {
+    persistPosition();
+    setSession(null);
+  };
   const changeWpm = (value: number) => setWpm(clampWpm(value));
   const stepWpm = (delta: number) => setWpm((current) => clampWpm(current + delta));
 
@@ -106,7 +178,7 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isReading, tokens, toggle]);
 
-  if (!isReading) {
+  if (!isReading || !session) {
     return (
       <main class="app">
         <TextInput
@@ -134,9 +206,8 @@ export function App() {
         const touch = event.touches[0];
         // Los gestos que empiezan en el panel de pausa son para sus botones, no para navegar.
         const onPanel = (event.target as Element | null)?.closest('.pause-panel') != null;
-        touchStart.current = touch && !onPanel
-          ? { x: touch.clientX, y: touch.clientY, time: event.timeStamp }
-          : null;
+        touchStart.current =
+          touch && !onPanel ? { x: touch.clientX, y: touch.clientY, time: event.timeStamp } : null;
         ignoreNextClick.current = false;
       }}
       onTouchEnd={(event) => {
@@ -157,11 +228,14 @@ export function App() {
       }}
     >
       <div class="progress" aria-hidden="true">
-        <div class="progress__fill" style={{ width: `${progressPercent(index, tokens.length)}%` }} />
+        <div
+          class="progress__fill"
+          style={{ width: `${progressPercent(index, session.tokens.length)}%` }}
+        />
       </div>
       {/* Ocupa el espacio libre: en pausa, la palabra se centra por encima del panel */}
       <div class="reader-area">
-        <Reader word={tokens[index]?.text ?? ''} dimmed={!playing} />
+        <Reader word={session.tokens[index]?.text ?? ''} dimmed={!playing} />
       </div>
       {/* key: al cambiar, Preact crea otro elemento y la animación empieza de nuevo */}
       {wpmBadgeKey > 0 && playing && (
@@ -173,10 +247,12 @@ export function App() {
         <PausePanel
           ended={ended}
           index={index}
-          total={tokens.length}
+          total={session.tokens.length}
           remaining={formatRemaining(remainingMs(durations, index))}
           onSeekPreview={previewAt}
           onSeekCommit={commitAt}
+          // Solo al retomar un documento guardado, y mientras no se esté ya al principio
+          onRestart={session.resumeAt > 0 && index > 0 ? toStart : undefined}
           wpm={wpm}
           onSlower={() => stepWpm(-WPM_STEP)}
           onFaster={() => stepWpm(WPM_STEP)}

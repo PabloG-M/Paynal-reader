@@ -359,3 +359,10 @@ body,
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
+
+.pause-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
