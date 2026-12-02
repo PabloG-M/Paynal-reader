@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   clampWpm,
+  formatRemaining,
+  remainingMs,
   DEFAULT_PAUSES,
   DEFAULT_WPM,
   MAX_WPM,
@@ -131,5 +133,42 @@ describe('tokenDurationMs', () => {
 
   it('escala con la velocidad', () => {
     expect(tokenDurationMs(token('fin.', { sentenceEnd: true }), 600)).toBe(200);
+  });
+});
+
+describe('remainingMs', () => {
+  const durations = [100, 200, 300, 400];
+
+  it('suma lo que falta desde la palabra actual (incluida)', () => {
+    expect(remainingMs(durations, 0)).toBe(1000);
+    expect(remainingMs(durations, 2)).toBe(700);
+    expect(remainingMs(durations, 3)).toBe(400);
+  });
+
+  it('fuera de rango: todo al principio, nada al final', () => {
+    expect(remainingMs(durations, -5)).toBe(1000);
+    expect(remainingMs(durations, 10)).toBe(0);
+    expect(remainingMs([], 0)).toBe(0);
+  });
+});
+
+describe('formatRemaining', () => {
+  const MIN = 60_000;
+
+  it('menos de medio minuto', () => {
+    expect(formatRemaining(0)).toBe('menos de 1 min');
+    expect(formatRemaining(29_000)).toBe('menos de 1 min');
+  });
+
+  it('minutos redondeados', () => {
+    expect(formatRemaining(30_000)).toBe('1 min');
+    expect(formatRemaining(12 * MIN + 20_000)).toBe('12 min');
+    expect(formatRemaining(59 * MIN)).toBe('59 min');
+  });
+
+  it('horas y minutos', () => {
+    expect(formatRemaining(60 * MIN)).toBe('1 h');
+    expect(formatRemaining(65 * MIN)).toBe('1 h 5 min');
+    expect(formatRemaining(150 * MIN)).toBe('2 h 30 min');
   });
 });
