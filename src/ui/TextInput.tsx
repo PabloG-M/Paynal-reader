@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { MAX_WPM, MIN_WPM, WPM_STEP } from '../core/timing.ts';
+import type { FormulaMode } from '../storage/settings.ts';
 import { FileLoader, loadFile } from './FileLoader.tsx';
 
 interface TextInputProps {
@@ -7,11 +8,27 @@ interface TextInputProps {
   onTextChange: (text: string) => void;
   wpm: number;
   onWpmChange: (wpm: number) => void;
+  formulaMode: FormulaMode;
+  onFormulaModeChange: (mode: FormulaMode) => void;
   onSubmit: () => void;
 }
 
+/** Opciones del selector de modo de fórmulas. */
+const FORMULA_MODES: readonly { value: FormulaMode; label: string }[] = [
+  { value: 'extra', label: 'Más tiempo' },
+  { value: 'stop', label: 'Parar' },
+];
+
 // Pantalla para pegar o abrir el texto que se va a leer y elegir la velocidad.
-export function TextInput({ text, onTextChange, wpm, onWpmChange, onSubmit }: TextInputProps) {
+export function TextInput({
+  text,
+  onTextChange,
+  wpm,
+  onWpmChange,
+  formulaMode,
+  onFormulaModeChange,
+  onSubmit,
+}: TextInputProps) {
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const isEmpty = text.trim() === '';
@@ -74,6 +91,21 @@ export function TextInput({ text, onTextChange, wpm, onWpmChange, onSubmit }: Te
         />
         <output>{wpm} WPM</output>
       </label>
+      <fieldset class="text-input__formulas">
+        <legend>Fórmulas</legend>
+        {FORMULA_MODES.map(({ value, label }) => (
+          <label key={value} class={formulaMode === value ? 'is-selected' : undefined}>
+            <input
+              type="radio"
+              name="formula-mode"
+              value={value}
+              checked={formulaMode === value}
+              onChange={() => onFormulaModeChange(value)}
+            />
+            {label}
+          </label>
+        ))}
+      </fieldset>
       <div class="text-input__actions">
         <FileLoader onFile={(file) => void openFile(file)} />
         <button class="text-input__button" type="submit" disabled={isEmpty}>
