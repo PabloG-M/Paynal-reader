@@ -4,6 +4,15 @@ import { MAX_WPM, MIN_WPM } from '../core/timing.ts';
 interface PausePanelProps {
   /** La lectura ha terminado (en vez de estar en pausa). */
   ended: boolean;
+  /** Palabra actual y número de palabras del texto. */
+  index: number;
+  total: number;
+  /** Tiempo restante ya formateado ("12 min"). */
+  remaining: string;
+  /** Mientras se arrastra la barra: muestra esa palabra. */
+  onSeekPreview: (index: number) => void;
+  /** Al soltar la barra. */
+  onSeekCommit: (index: number) => void;
   wpm: number;
   onSlower: () => void;
   onFaster: () => void;
@@ -13,6 +22,9 @@ interface PausePanelProps {
   onNextSentence: () => void;
   onExit: () => void;
 }
+
+/** Números con separador de miles a la española: 1.234. */
+const formatNumber = (n: number): string => n.toLocaleString('es-ES');
 
 /** En pantallas táctiles la pista dice "Toca"; con ratón y teclado, "Espacio". */
 const isTouchScreen = (): boolean => window.matchMedia('(hover: none)').matches;
@@ -36,6 +48,24 @@ export function PausePanel(props: PausePanelProps) {
   return (
     <section class="pause-panel" aria-label="Lectura en pausa">
       <p class="pause-panel__status">{ended ? 'Fin del texto' : 'En pausa'}</p>
+
+      {/* El clic en la barra no debe llegar al lector (lo tomaría como "reanudar") */}
+      <div class="pause-panel__progress" onClick={(event) => event.stopPropagation()}>
+        <input
+          type="range"
+          min={0}
+          max={Math.max(props.total - 1, 0)}
+          step={1}
+          value={props.index}
+          aria-label="Posición en el texto"
+          onInput={(event) => props.onSeekPreview(event.currentTarget.valueAsNumber)}
+          onChange={(event) => props.onSeekCommit(event.currentTarget.valueAsNumber)}
+        />
+        <p class="pause-panel__position">
+          Palabra {formatNumber(props.index + 1)} de {formatNumber(props.total)} ·{' '}
+          {props.remaining} restantes
+        </p>
+      </div>
 
       <div class="pause-panel__nav">
         <button type="button" onClick={only(props.onPreviousSentence)} aria-label="Frase anterior">
@@ -90,7 +120,9 @@ export function PausePanel(props: PausePanelProps) {
 
       <p class="pause-panel__hint">
         {hint}
-        {touch ? ' · desliza para cambiar de frase' : ' · ←/→ frase, Shift+←/→ 10 palabras'}
+        {touch
+          ? ' · desliza para cambiar de frase'
+          : ' · ←/→ frase, Shift+←/→ 10 palabras, Inicio/Fin'}
       </p>
     </section>
   );
