@@ -1,6 +1,10 @@
 # Paynal-reader
 Lector RSVP personal (PWA): muestra el texto palabra a palabra para leer más rápido, con pausa táctil, rebobinado y soporte de fórmulas LaTeX.
 
+## Preparar documentos con IA
+
+La app lee archivos `.md` y `.txt`. Para convertir apuntes (Moodle, PDF, web…) en documentos óptimos, dale a la IA el prompt de **[docs/GUIA-DOCUMENTOS-IA.md](docs/GUIA-DOCUMENTOS-IA.md)**, pega tus apuntes debajo y guarda la respuesta como `.md`. La guía explica también por qué cada regla y trae un ejemplo y una lista de comprobación.
+
 ## Desarrollo
 
 ```
