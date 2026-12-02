@@ -11,25 +11,45 @@ export interface PlayerOptions {
   onWord: (index: number) => void;
   /** Se llama cuando la última palabra ha estado en pantalla su tiempo. */
   onEnd?: () => void;
+  /**
+   * Palabras en las que la lectura se detiene sola al llegar (p. ej. fórmulas), hasta
+   * que se llame a play(). Al reanudar, pasa directamente a la palabra siguiente.
+   */
+  stopAt?: (index: number) => boolean;
+  /** Se llama cuando la lectura se detiene sola en una de esas palabras. */
+  onStop?: (index: number) => void;
 }
 
 export interface Player {
-  /** Empieza o reanuda. Si ya había terminado, vuelve a empezar desde la primera palabra. */
+  /**
+   * Empieza o reanuda. Si ya había terminado, vuelve a empezar desde la primera palabra.
+   * Si se había detenido sola en una palabra de `stopAt`, sigue por la siguiente.
+   */
   play: () => void;
   pause: () => void;
   isPlaying: () => boolean;
+  /** Si está detenida sola en una palabra de `stopAt` (y no pausada a mano). */
+  isStopped: () => boolean;
   /** Salta a una palabra (se ajusta al rango válido). Si estaba reproduciendo, sigue desde ahí. */
   seek: (index: number) => void;
   /** Índice de la palabra actual. */
   index: () => number;
 }
 
-export function createPlayer({ length, durationMs, onWord, onEnd }: PlayerOptions): Player {
+export function createPlayer({
+  length,
+  durationMs,
+  onWord,
+  onEnd,
+  stopAt,
+  onStop,
+}: PlayerOptions): Player {
   const lastIndex = Math.max(length - 1, 0);
 
   let index = 0;
   let playing = false;
   let ended = false;
+  let stopped = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const clearTimer = () => {
@@ -53,6 +73,12 @@ export function createPlayer({ length, durationMs, onWord, onEnd }: PlayerOption
     }
     index += 1;
     onWord(index);
+    if (stopAt?.(index)) {
+      playing = false;
+      stopped = true;
+      onStop?.(index);
+      return;
+    }
     scheduleNext();
   };
 
@@ -65,17 +91,26 @@ export function createPlayer({ length, durationMs, onWord, onEnd }: PlayerOption
         onWord(index);
       }
       playing = true;
+      if (stopped) {
+        // Ya se ha visto la palabra en la que se detuvo: sigue por la siguiente.
+        stopped = false;
+        step();
+        return;
+      }
       scheduleNext();
     },
     pause() {
       clearTimer();
       playing = false;
+      stopped = false;
     },
     isPlaying: () => playing,
+    isStopped: () => stopped,
     seek(target) {
       if (length === 0) return;
       index = Math.min(Math.max(Math.trunc(target), 0), lastIndex);
       ended = false;
+      stopped = false;
       onWord(index);
       if (playing) scheduleNext();
     },

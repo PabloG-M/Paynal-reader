@@ -156,4 +156,69 @@ describe('createPlayer', () => {
     vi.advanceTimersByTime(1);
     expect(onEnd).toHaveBeenCalledTimes(1);
   });
+
+  describe('parar en ciertas palabras (stopAt)', () => {
+    /** Texto de 6 palabras que se detiene en la 2 y en la 5 (la última). */
+    const setupStops = () => {
+      const onStop = vi.fn();
+      const result = setup({ length: 6, stopAt: (i) => i === 2 || i === 5, onStop });
+      return { ...result, onStop };
+    };
+
+    it('se detiene al llegar y avisa', () => {
+      const { player, shown, onStop } = setupStops();
+      player.play();
+      vi.advanceTimersByTime(400);
+      expect(shown).toEqual([1, 2]);
+      expect(player.isPlaying()).toBe(false);
+      expect(player.isStopped()).toBe(true);
+      expect(onStop).toHaveBeenCalledWith(2);
+
+      vi.advanceTimersByTime(5000);
+      expect(shown).toEqual([1, 2]);
+    });
+
+    it('al reanudar pasa directamente a la palabra siguiente', () => {
+      const { player, shown } = setupStops();
+      player.play();
+      vi.advanceTimersByTime(400);
+      player.play();
+      expect(shown).toEqual([1, 2, 3]);
+      expect(player.isStopped()).toBe(false);
+      vi.advanceTimersByTime(200);
+      expect(shown).toEqual([1, 2, 3, 4]);
+    });
+
+    it('si se detiene en la última palabra, al reanudar termina', () => {
+      const { player, shown, onEnd } = setupStops();
+      player.play();
+      vi.advanceTimersByTime(400); // para en la 2
+      player.play();
+      vi.advanceTimersByTime(400); // 3 → 4 → para en la 5
+      expect(shown).toEqual([1, 2, 3, 4, 5]);
+      expect(player.isStopped()).toBe(true);
+      player.play();
+      expect(onEnd).toHaveBeenCalledTimes(1);
+    });
+
+    it('pausar o saltar quita el estado de detenida', () => {
+      const { player } = setupStops();
+      player.play();
+      vi.advanceTimersByTime(400);
+      player.pause();
+      expect(player.isStopped()).toBe(false);
+
+      player.play(); // reanuda normal: la palabra 2 dura su tiempo
+      vi.advanceTimersByTime(400);
+      player.seek(0);
+      expect(player.isStopped()).toBe(false);
+    });
+
+    it('sin stopAt nunca se detiene', () => {
+      const { player, shown } = setup({ length: 6 });
+      player.play();
+      vi.advanceTimersByTime(1000);
+      expect(shown).toEqual([1, 2, 3, 4, 5]);
+    });
+  });
 });
